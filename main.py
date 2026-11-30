@@ -1,11 +1,11 @@
 import json, os, urllib.request
 def go(i, d):
- r, f = i // 4, (i % 4) * 2 + (i // 4) % 2
+ r,f = i//4,(i%4)*2+(i//4)%2
  dr, df = ((1, -1), (1, 1), (-1, -1), (-1, 1))[d]
  r2, f2 = r + dr, f + df
  return r2 * 4 + (f2 - r2 % 2) // 2 if 0<=r2<8 and 0<=f2<8 else -1
 
-NM = [chr(97+(i%4)*2+(i//4)%2) + str(i // 4 + 1) for i in range(32)]
+NM = [chr(97+(i%4)*2+(i//4)%2) + str(i//4+1) for i in range(32)]
 TT, ND, HARD = {}, [0], [0]
 MATE = 100000
 DP = {1:(0,1),-1:(2,3),2:(0,1,2,3),-2:(0,1,2,3)}
@@ -57,7 +57,7 @@ def ev(B):
  for i in range(32):
   p = B[i]
   if p:
-   r, f = i // 4, (i % 4) * 2 + (i // 4) % 2
+   r,f = i//4,(i%4)*2+(i//4)%2
    if abs(p) == 1:
     a = r if p > 0 else 7 - r
     v = 100+6*a+(8 if a == 6 else 0)
