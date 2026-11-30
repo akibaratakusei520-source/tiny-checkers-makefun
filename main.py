@@ -6,7 +6,7 @@ def go(i, d):
  return r2 * 4 + (f2 - r2 % 2) // 2 if 0<=r2<8 and 0<=f2<8 else -1
 
 NM = [chr(97+(i%4)*2+(i//4)%2) + str(i // 4 + 1) for i in range(32)]
-TT, KL, ND = {}, {}, [0]
+TT, ND, HARD = {}, [0], [0]
 MATE = 100000
 DP = {1:(0,1),-1:(2,3),2:(0,1,2,3),-2:(0,1,2,3)}
 def caps(B, q, p, path, out):
@@ -63,10 +63,12 @@ def ev(B):
     v = 100+6*a+(8 if a == 6 else 0)
    else:
     v = 300
-   sc += v if p > 0 else -v
+   sc += v if p>0 else -v
  return sc
 def search(B, s, dep, al, be, ncap, ply):
  ND[0] += 1
+ if ND[0] > HARD[0]:
+  raise Exception
  if ncap >= 40:
   return 0
  moves, iscap = gen(B, s)
@@ -76,7 +78,7 @@ def search(B, s, dep, al, be, ncap, ply):
   return s * ev(B)
  ttm = None
  if dep > 0:
-  key = (bytes(x+2 for x in B), s)
+  key = (tuple(B), s)
   hit = TT.get(key)
   if hit and hit[0] >= dep:
    val, flag, ttm = hit[1], hit[2], hit[3]
@@ -94,7 +96,7 @@ def search(B, s, dep, al, be, ncap, ply):
   vic = sum(abs(B[mid(a, b)]) for a, b in zip(m,m[1:]) if abs(b//4-a//4)==2)
   if vic:
    return (1, -vic)
-  return (2, 0) if m in KL.get(ply, ()) else (3, 0)
+  return (3, 0)
  moves.sort(key=rank)
  best, bm, a = -10**9, moves[0], al
  for m in moves:
@@ -104,17 +106,14 @@ def search(B, s, dep, al, be, ncap, ply):
   if val > a:
    a = val
   if a >= be:
-   ks = KL.setdefault(ply, [])
-   if m not in ks:
-    ks.append(m)
-    del ks[:-2]
    break
  if dep > 0:
   TT[key] = (dep, best, 2 if best <= al else (1 if best >= be else 0), bm)
  return best
 def choose(B, s, ncap):
  n = sum(map(bool,B))
- cap = 4500+2500*(n>=10)+3000*(n>=16)
+ cap = 3200+1800*(n>=10)+2000*(n>=16)
+ HARD[0] = cap*3//2
  moves, rc = gen(B, s)
  if len(moves) == 1:
   return moves[0]
@@ -122,13 +121,18 @@ def choose(B, s, ncap):
  best, dep = moves[0], 1
  while dep <= 40:
   vb, a, cur = -10**9, -10**9, best
-  for m in moves:
-   val = -search(apply(B, m), -s, dep - 1, -10**9, -a, ncap + (0 if rc else 1), 1)
-   if val > vb:
-    vb, cur = val, m
-   if val > a:
-    a = val
+  try:
+   for m in moves:
+    val = -search(apply(B, m), -s, dep - 1, -10**9, -a, ncap + (0 if rc else 1), 1)
+    if val > vb:
+     vb, cur = val, m
+    if val > a:
+     a = val
+  except Exception:
+   break
   best = cur
+  moves.remove(best)
+  moves.insert(0, best)
   if ND[0] > cap or vb > 99999:
    break
   dep += 1
@@ -141,7 +145,7 @@ last = 0
 while True:
  g = post(url, "/game", {})
  if g.get("game") != last:
-  last, TT, KL = g.get("game"), {}, {}
+  last, TT = g.get("game"), {}
  if g["status"] == "done":
   break
  while g["status"] == "your_move":
