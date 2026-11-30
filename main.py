@@ -3,30 +3,29 @@ def go(i, d):
  r, f = i // 4, (i % 4) * 2 + (i // 4) % 2
  dr, df = ((1, -1), (1, 1), (-1, -1), (-1, 1))[d]
  r2, f2 = r + dr, f + df
- if not (0 <= r2 < 8 and 0 <= f2 < 8):
+ if not (0<=r2<8 and 0<=f2<8):
   return -1
  return r2 * 4 + (f2 - r2 % 2) // 2
 
 NM = [chr(97 + (i % 4) * 2 + (i // 4) % 2) + str(i // 4 + 1) for i in range(32)]
 TT, ND = {}, [0]
 MATE = 100000
-def dirs(p):
- return (0,1,2,3) if abs(p)==2 else (0,1) if p>0 else (2,3)
+DP = {1:(0,1),-1:(2,3),2:(0,1,2,3),-2:(0,1,2,3)}
 def caps(B, q, p, path, out):
  ext = False
- for d in dirs(p):
+ for d in DP[p]:
   mid = go(q, d)
   land = go(mid, d) if mid >= 0 else -1
   if land >= 0:
    v = B[mid]
    if v and (v > 0) != (p > 0) and not B[land]:
     ext = True
-    B[q], B[mid], B[land] = 0, 0, p
+    B[q], B[mid], B[land] = 0,0,p
     if abs(p) == 1 and (land // 4 == 7 if p > 0 else land // 4 == 0):
      out.append(path + (land,))
     else:
      caps(B, land, p, path + (land,), out)
-    B[q], B[mid], B[land] = p, v, 0
+    B[q], B[mid], B[land] = p,v,0
  if not ext and len(path) > 1:
   out.append(path)
 def gen(B, s):
@@ -35,11 +34,11 @@ def gen(B, s):
   p = B[i]
   if p and (p>0)==(s>0):
    caps(B, i, p, (i,), out)
-   for d in dirs(p):
+   for d in DP[p]:
     j = go(i, d)
     if j >= 0 and not B[j]:
      steps.append((i, j))
- return (out, True) if out else (steps, False)
+ return (out,True) if out else (steps,False)
 def mid(a, b):
  ra, rb = a // 4, b // 4
  mr, mf = (ra + rb) // 2, ((a % 4) * 2 + ra % 2 + (b % 4) * 2 + rb % 2) // 2
@@ -63,7 +62,7 @@ def ev(B):
    r, f = i // 4, (i % 4) * 2 + (i // 4) % 2
    if abs(p) == 1:
     a = r if p > 0 else 7 - r
-    v = 100 + 6 * a + (6 if a == 0 else 8 if a == 6 else 0) + (4 if 2 <= f <= 5 and 3 <= r <= 4 else 0)
+    v = 100+6*a+(6 if a == 0 else 8 if a == 6 else 0) + (4 if 2 <= f <= 5 and 3 <= r <= 4 else 0)
    else:
     v = 300
    sc += v if p > 0 else -v
@@ -113,9 +112,9 @@ def search(B, s, dep, al, be, ncap, ply):
  return best
 def choose(B, s, ncap):
  TT.clear()
- npieces = sum(1 for p in B if p)
- cap = 10000 if npieces >= 16 else 7000 if npieces >= 10 else 4500
- moves, rootcap = gen(B, s)
+ n = sum(map(bool, B))
+ cap = 4500+2500*(n>=10)+3000*(n>=16)
+ moves, rc = gen(B, s)
  if len(moves) == 1:
   return moves[0]
  ND[0] = 0
@@ -123,7 +122,7 @@ def choose(B, s, ncap):
  while dep <= 40:
   vb, a, cur = -MATE - 1000, -MATE - 1000, best
   for m in moves:
-   val = -search(apply(B, m), -s, dep - 1, -MATE - 1000, -a, ncap + (0 if rootcap else 1), 1)
+   val = -search(apply(B, m), -s, dep - 1, -MATE - 1000, -a, ncap + (0 if rc else 1), 1)
    if val > vb:
     vb, cur = val, m
    if val > a:
